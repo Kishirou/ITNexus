@@ -7,7 +7,7 @@ A small support site for your own server. Visitors see which services work, repo
 - `e2e/`: browser tests, `npm run build && npm run e2e` (empties the `itnexus_e2e` database).
 - `deploy/native/`: the installer, the systemd service and the nightly backup.
 
-## What is in this version (part 1)
+## What it does
 
 - **Status page:** each public service is *Normal*, *Bermasalah*, *Perawatan* or *Belum diketahui*, with one bar per day for 30 days. History starts on the day you install.
 - **Reports:** service, kind of problem, text, name (optional) and up to 3 pictures. The visitor gets a private link and a code such as `K7QM-42XD`. Anyone with the code can read that report, so treat it like a key.
@@ -16,7 +16,21 @@ A small support site for your own server. Visitors see which services work, repo
 - **Two roles:** staff answer reports and set a status by hand; admins also manage services, users and settings, and can delete a report.
 - Indonesian and English, light and dark mode.
 
-Part 2 will add incidents with "It affects me too", planned maintenance, and guides.
+- **Incidents:** one page for one problem, with updates that visitors can follow and an *It affects me too* button.
+- **Planned maintenance:** announced on the status page, and no "it's down" messages while it runs.
+- **Guides:** steps with pictures, suggested to visitors before they send a report.
+
+### Incidents
+
+An incident never starts by itself. When a service is down, *Ringkasan* shows a *Mulai insiden* button. Tick the reports that are about the same problem: those people see your updates on their own report page, and their reports are solved when you close the incident. An incident can be hidden from the public page, but the people whose report you ticked can still read it. Only an admin can delete one.
+
+### Planned maintenance
+
+*Insiden → Rencanakan perawatan*, at most 14 days long. At the start time its services change to *Perawatan*, and at the end they follow the automatic checks again. Right after the end a service can show *Belum diketahui* for a few minutes, until Kuma has checked it again; failures from during the maintenance do not count. A service whose status you set by hand to something else than *Normal* keeps that status.
+
+### Guides
+
+*Panduan → Panduan baru*. Write in Indonesian; English is optional. At most 20 steps and 10 pictures. A guide is a draft until you tick *Tampilkan ke pengunjung*. Choose a service and a kind of problem to have it suggested on the report form. When a service is deleted, its guides become drafts again.
 
 ## 1. Install on the server (no Docker)
 
@@ -24,7 +38,7 @@ Part 2 will add incidents with "It affects me too", planned maintenance, and gui
 2. In the project folder: `npm ci && npm run build`
 3. `sudo bash ./deploy/native/install.sh`. It asks for the address, port (default **2002**), MySQL details, Telegram (optional) and the first admin. It installs to `/opt/itnexus`, starts the `itnexus` service and turns on the nightly backup.
 
-To update: pull the new version, build again, and run the same installer. `/etc/itnexus.env` is kept.
+To update: make a backup (`sudo systemctl start itnexus-backup`), pull the new version, `npm ci && npm run build`, and run the same installer. `/etc/itnexus.env`, reports, services and settings are kept, and the database is updated by itself. If that is cut off, start it again and it goes on.
 
 Check: `systemctl status itnexus`. Logs: `journalctl -u itnexus -f`.
 

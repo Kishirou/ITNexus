@@ -78,6 +78,8 @@ export function staffReportRoutes() {
     const { status } = parse(z.object({ status: z.enum(['received', 'fixing', 'solved']) }), req.body);
     await tx(pool, async conn => {
       const [[row]] = await conn.query('SELECT * FROM reports WHERE id = ? FOR UPDATE', [(await reportById(conn, req.params.id)).id]);
+      // Reopened: the problem of that incident is solved, so this is something else.
+      if (row.status === 'solved' && status !== 'solved') await conn.query("UPDATE reports SET incident_id = NULL WHERE id = ? AND incident_id IN (SELECT id FROM incidents WHERE status = 'solved')", [row.id]);
       await setStatus(conn, row, status, now());
       if (status === 'solved') await conn.query('UPDATE reports SET waiting = 0 WHERE id = ?', [row.id]);
     });

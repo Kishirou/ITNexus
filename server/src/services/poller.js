@@ -1,7 +1,7 @@
 import { getSettings } from '../settings/service.js';
 import { localDate } from '../util/time.js';
 import { readStates } from './kuma.js';
-import { refreshState } from './service.js';
+import { leftOver, loadServices, refreshState } from './service.js';
 
 /** Once a minute: read Kuma, update every service, count the day, and tell Telegram about changes. */
 export function createPoller({ pool, config, notifier, now = () => new Date(), fetchFn = fetch, log = console }) {
@@ -9,24 +9,29 @@ export function createPoller({ pool, config, notifier, now = () => new Date(), f
   let running = null, timer = null;
 
   async function run() {
-    const at = now();
     const { kuma } = await getSettings(pool);
     let states = null;
     if (kuma.url && kuma.slug) {
       try {
-        states = await readStates(kuma, at, fetchFn);
-        Object.assign(status, { lastOkAt: at.toISOString(), error: null });
+        states = await readStates(kuma, now(), fetchFn);
+        Object.assign(status, { lastOkAt: now().toISOString(), error: null });
       } catch (e) {
         if (status.error !== e.reason) log.error(`Uptime Kuma: ${e.message}`);
         status.error = e.reason || 'unreachable';
       }
     } else Object.assign(status, { lastOkAt: null, error: null });
 
-    const [services] = await pool.query('SELECT * FROM services ORDER BY sort, id');
-    const day = localDate(at, config.appTz);
-    for (const s of services) {
-      const auto = s.monitor_id && states?.get(s.monitor_id);
+    // Read the clock after Kuma's answer: maintenance may have started while waiting for it.
+    // The same for every service, because sending a message for the one before can take seconds.
+    const [ids] = await pool.query('SELECT id FROM services ORDER BY sort, id');
+    for (const { id } of ids) {
+      const at = now(), day = localDate(at, config.appTz);
+      const [s] = await loadServices(pool, at, [id]);
+      if (!s) continue; // deleted meanwhile
+      let auto = s.monitor_id && states?.get(s.monitor_id);
       if (auto) {
+        // Checks that failed during maintenance say nothing about now. Unknown until Kuma has new ones.
+        if (auto === 'problem' && leftOver(s, states.failingFrom.get(s.monitor_id))) auto = null;
         await pool.query('UPDATE services SET auto_state = ?, auto_checked_at = ? WHERE id = ? AND monitor_id = ?', [auto, at, s.id, s.monitor_id]);
         Object.assign(s, { auto_state: auto, auto_checked_at: at });
       }
@@ -38,10 +43,12 @@ export function createPoller({ pool, config, notifier, now = () => new Date(), f
     return status;
   }
 
+  // `alerted`: 1 after "down" was sent; 2 when maintenance followed, so that still being down afterwards is news again.
   // "Down" is sent once, and tried again next minute if Telegram did not take it. States set by hand send nothing.
   async function alert(s, state) {
     if (s.manual_state) { if (s.alerted && state !== 'problem') await setAlerted(s, 0); return; }
-    if (state === 'problem' && !s.alerted) {
+    if (state === 'maintenance' && s.alerted === 1) await setAlerted(s, 2);
+    else if (state === 'problem' && s.alerted !== 1) {
       if (await notifier.service(s.name, 'down')) await setAlerted(s, 1);
     } else if (state === 'working' && s.alerted) {
       if (await notifier.service(s.name, 'up')) await setAlerted(s, 0);

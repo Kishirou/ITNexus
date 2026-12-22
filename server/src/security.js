@@ -26,6 +26,9 @@ export function applySecurity(app, config) {
   app.use('/api/auth/login', limiter(20));
   app.post('/api/public/reports', limiter(10));
   app.post('/api/public/reports/:code/:what', limiter(40));
+  // A whole office can sit behind one address, and each browser counts only once anyway.
+  app.post('/api/public/incidents/:id/affected', limiter(600));
+  app.post('/api/public/guides/:id/helped', limiter(600));
   // Only wrong codes count, so following your own report never runs into this.
   app.use('/api/public/reports/:code', limiter(30, { skipSuccessfulRequests: true }));
 }

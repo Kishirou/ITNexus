@@ -12,9 +12,11 @@ export function OverviewPage() {
   if (!data) return <><h1 className="mb-6 text-[34px]">{t.nav.overview}</h1><Wait error={error} retry={reload} /></>;
   const down = data.services.filter(s => s.state === 'problem');
   const lost = data.services.length > 0 && data.services.every(s => s.state === 'unknown');
+  // Starting an incident is always a decision of staff: the button only opens the form.
+  const bare = down.find(s => s.incidentId === null);
   const about = down.reduce((n, s) => n + s.openReports, 0);
   const [title, text, to, go] = !data.services.length ? [t.overview.start, t.overview.startText, user.role === 'admin' ? '/staff/services' : null, t.overview.startGo]
-    : down.length ? [down.length === 1 ? t.overview.down(down[0]!.name, down[0]!.since ? when(down[0]!.since) : '') : t.overview.downMany(down.length), `${down.length > 1 ? `${down.map(s => s.name).join(', ')}. ` : ''}${t.overview.reported(about)}`, about ? '/staff/reports' : '/staff/services', about ? t.overview.see : t.overview.openUnknown]
+    : down.length ? [down.length === 1 ? t.overview.down(down[0]!.name, down[0]!.since ? when(down[0]!.since) : '') : t.overview.downMany(down.length), `${down.length > 1 ? `${down.map(s => s.name).join(', ')}. ` : ''}${t.overview.reported(about)}`, bare ? `/staff/incidents?service=${bare.id}` : `/staff/incidents/${down[0]!.incidentId}`, bare ? t.incidents.start : t.incidents.openIt]
     : lost ? [t.overview.unknown, t.overview.unknownText, '/staff/services', t.overview.openUnknown]
     : [data.services.every(s => s.state === 'working') ? t.overview.fine : t.status.some(data.services.filter(s => s.state === 'working').length, data.services.length), t.overview.fineText, null, ''];
   return (
@@ -22,7 +24,10 @@ export function OverviewPage() {
       <h1 className="text-[34px]">{t.nav.overview}</h1>
       <section className="hero flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-[26px] p-6 sm:px-9 sm:py-7">
         <div className="min-w-0"><h2 className="text-2xl sm:text-3xl">{title}</h2><p className="mt-1.5">{text}</p></div>
-        {to && <Link to={to} className={btn('gold', 'min-h-[52px]')}>{go}</Link>}
+        {to && <div className="flex flex-wrap items-center gap-3">
+          {about > 0 && <Link to="/staff/reports" className="inline-flex min-h-[52px] items-center rounded-[14px] bg-brand-deep px-5 font-semibold text-white no-underline hover:brightness-90">{t.overview.see}</Link>}
+          <Link to={to} className={btn('gold', 'min-h-[52px]')}>{go}</Link>
+        </div>}
       </section>
       <div className="flex flex-wrap items-start gap-6">
         <section className={`${cardClass} min-w-0 flex-[3_1_min(420px,100%)] pb-3!`}>

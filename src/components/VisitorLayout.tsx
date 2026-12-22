@@ -21,15 +21,14 @@ export function VisitorLayout() {
   const link = ({ isActive }: { isActive: boolean }) => `flex min-h-11 items-center rounded-full px-4 no-underline ${isActive ? 'bg-card font-semibold' : 'text-muted hover:text-ink'}`;
   return (
     <div className="mx-auto max-w-[1160px] px-4 pb-14 pt-4 sm:px-8 sm:pt-6">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 sm:mb-8">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:mb-8">
         <Link to="/" className="flex min-w-0 items-center gap-3 text-xl font-bold text-ink no-underline"><Logo /><span className="min-w-0 break-words">{site.siteName}</span></Link>
-        <div className="flex flex-wrap items-center gap-1">
-          <nav aria-label={t.nav.main} className="flex gap-1">
-            <NavLink to="/" end className={link}>{t.nav.status}</NavLink>
-            <NavLink to="/my-report" className={() => link({ isActive: /^\/(my-report|r\/)/.test(pathname) })}>{t.nav.mine}</NavLink>
-          </nav>
-          <Switches />
-        </div>
+        <nav aria-label={t.nav.main} className="order-last -mx-2 flex w-full gap-1 sm:order-none sm:mx-0 sm:ml-auto sm:w-auto">
+          <NavLink to="/" end className={link}>{t.nav.status}</NavLink>
+          <NavLink to="/my-report" className={() => link({ isActive: /^\/(my-report|r\/)/.test(pathname) })}>{t.nav.mine}</NavLink>
+          <NavLink to="/guides" className={link}>{t.guides.nav}</NavLink>
+        </nav>
+        <Switches />
       </header>
       <main><Outlet /></main>
     </div>

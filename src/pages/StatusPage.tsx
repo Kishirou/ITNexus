@@ -1,17 +1,23 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { History } from '../components/History';
+import { MaintenanceCard, MeTooButton, useMeToo } from '../components/IncidentParts';
 import { StatePill, Wait, btn, cardClass } from '../components/ui';
-import { api } from '../lib/api';
+import { api, type PublicIncident } from '../lib/api';
 import { useApp, useLive } from '../lib/app';
 
 export function StatusPage() {
-  const { t, when, ago } = useApp();
+  const { t, label, when, ago } = useApp();
   const nav = useNavigate();
   const [text, setText] = useState('');
   const { data, error, reload } = useLive(api.status, [], 60e3);
   const go = (state: object) => nav('/report', { state });
   const services = data?.services ?? [];
+  const incidents = data?.incidents ?? [], maintenance = data?.maintenance ?? [], guides = data?.guides ?? [];
+  // A service that already has a card of its own does not get an automatic one too.
+  const down = services.filter(s => s.state === 'problem' && !incidents.some(i => i.serviceIds.includes(s.id)));
+  const resting = services.filter(s => s.state === 'maintenance' && !maintenance.some(m => m.active && m.serviceIds.includes(s.id)));
+  const cards = incidents.length + maintenance.length + down.length + resting.length > 0;
   const known = services.filter(s => s.state !== 'unknown'), ok = services.filter(s => s.state === 'working').length;
   const title = !services.length ? t.status.none : !known.length ? t.status.unknown : ok === services.length ? t.status.allOk : t.status.some(ok, services.length);
 
@@ -32,8 +38,23 @@ export function StatusPage() {
         )}
       </section>
 
-      <div className="flex flex-wrap items-start gap-7">
-        <section className={`${cardClass} min-w-0 flex-[3_1_min(520px,100%)] pb-3!`}>
+      <div className="grid items-start gap-7 lg:grid-cols-[3fr_2fr] lg:grid-rows-[auto_1fr]">
+        {/* The problems come first, for a phone and for a screen reader. On a wide screen they stand beside the services. */}
+          {cards && <div className="flex min-w-0 flex-col gap-7 lg:col-start-2 lg:row-start-1">
+            {incidents.map(i => <IncidentCard key={i.id} incident={i} reload={reload} />)}
+            {down.map(s => (
+              <section key={s.id} className="rounded-3xl bg-alert p-6 text-alert-ink sm:px-7">
+                <h2 className="text-[22px]">{t.status.down(s.name)}</h2>
+                {s.since && <p className="mt-1">{t.status.since(when(s.since))}</p>}
+                <button type="button" onClick={() => go({ serviceId: s.id })} className="mt-4 min-h-[46px] rounded-[14px] bg-alert-ink px-5 text-base font-semibold text-alert">{t.status.tell}</button>
+              </section>
+            ))}
+            {maintenance.map(m => <MaintenanceCard key={m.id} m={m} />)}
+            {resting.map(s => (
+              <section key={s.id} className="rounded-3xl bg-maint p-6 text-maint-ink sm:px-7"><h2 className="text-[22px]">{t.status.maint(s.name)}</h2><p className="mt-1">{t.status.maintText}</p></section>
+            ))}
+          </div>}
+        <section className={`${cardClass} min-w-0 pb-3! lg:col-start-1 lg:row-span-2 lg:row-start-1`}>
           {!data ? <Wait error={error} retry={reload} /> : <>
             <div className="flex flex-wrap items-baseline justify-between gap-x-5">
               <h2 className="text-2xl">{title}</h2>
@@ -52,18 +73,14 @@ export function StatusPage() {
           </>}
         </section>
 
-        <div className="flex min-w-0 flex-[2_1_min(300px,100%)] flex-col gap-7">
-          {services.filter(s => s.state === 'problem').map(s => (
-            <section key={s.id} className="rounded-3xl bg-alert p-6 text-alert-ink sm:px-7">
-              <h2 className="text-[22px]">{t.status.down(s.name)}</h2>
-              {s.since && <p className="mt-1">{t.status.since(when(s.since))}</p>}
-              <button type="button" onClick={() => go({ serviceId: s.id })} className="mt-4 min-h-[46px] rounded-[14px] bg-alert-ink px-5 text-base font-semibold text-alert">{t.status.tell}</button>
+        <div className={`flex min-w-0 flex-col gap-7 lg:col-start-2 ${cards ? 'lg:row-start-2' : 'lg:row-span-2 lg:row-start-1'}`}>
+          {guides.length > 0 && (
+            <section className="w-full px-2 sm:px-7">
+              <h2 className="text-xl">{t.incidents.tryFirst}</h2>
+              <ul className="mt-1">{guides.map(g => <li key={g.id}><Link to={`/guides/${g.id}`} className="inline-flex min-h-11 items-center font-medium text-accent [overflow-wrap:anywhere]">{label(g.title)}</Link></li>)}</ul>
             </section>
-          ))}
-          {services.filter(s => s.state === 'maintenance').map(s => (
-            <section key={s.id} className="rounded-3xl bg-maint p-6 text-maint-ink sm:px-7"><h2 className="text-[22px]">{t.status.maint(s.name)}</h2><p className="mt-1">{t.status.maintText}</p></section>
-          ))}
-          <section className="px-2 sm:px-7">
+          )}
+          <section className="w-full px-2 sm:px-7">
             <h2 className="text-xl">{t.status.follow}</h2>
             <p className="mt-1.5">{t.status.followText}</p>
             <Link to="/my-report" className="mt-2 inline-block py-1.5 font-semibold text-accent">{t.status.followLink}</Link>
@@ -71,5 +88,19 @@ export function StatusPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+function IncidentCard({ incident: i, reload }: { incident: PublicIncident; reload: () => void }) {
+  const { t, when } = useApp();
+  const me = useMeToo(i, reload);
+  const last = i.updates[0];
+  return (
+    <section className="rounded-3xl bg-alert p-6 text-alert-ink sm:px-7">
+      <h2 className="text-[22px] [overflow-wrap:anywhere]">{i.title}</h2>
+      {last && <p className="mt-1.5 line-clamp-4 whitespace-pre-wrap [overflow-wrap:anywhere]">{last.body}</p>}
+      <p className="mb-2.5 mt-1 flex flex-wrap items-center gap-x-4 text-[15px]"><span>{t.incidents.updated(when(last?.at ?? i.updatedAt))}</span><Link to={`/incidents/${i.id}`} className="inline-flex min-h-11 items-center text-base font-semibold text-alert-ink underline">{t.incidents.all}</Link></p>
+      <MeTooButton me={me} withCount className="max-sm:w-full" />
+    </section>
   );
 }

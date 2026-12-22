@@ -1,4 +1,4 @@
-import { ExternalLink, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareText, Server, SlidersHorizontal, Users, X } from 'lucide-react';
+import { BookOpen, ExternalLink, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareText, Server, SlidersHorizontal, TriangleAlert, Users, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { ApiError, api, type Pulse, type User } from '../lib/api';
@@ -31,7 +31,7 @@ export function StaffLayout() {
   if (!admin && /^\/staff\/(users|settings)/.test(pathname)) return <Navigate to="/staff" replace />;
 
   const items = [
-    ['/staff', t.nav.overview, LayoutDashboard], ['/staff/reports', t.nav.reports, MessageSquareText], ['/staff/services', t.nav.services, Server],
+    ['/staff', t.nav.overview, LayoutDashboard], ['/staff/reports', t.nav.reports, MessageSquareText], ['/staff/incidents', t.incidents.nav, TriangleAlert], ['/staff/services', t.nav.services, Server], ['/staff/guides', t.guides.nav, BookOpen],
     ...(admin ? [['/staff/users', t.nav.users, Users], ['/staff/settings', t.nav.settings, SlidersHorizontal]] as const : []),
   ] as const;
   const logout = async () => { try { await api.logout(); nav('/', { replace: true }); } catch (e) { toast(errorText(e), true); } };
@@ -49,7 +49,7 @@ export function StaffLayout() {
         <div id="staff-menu" className={`${open ? 'flex' : 'hidden'} grow flex-col gap-5 lg:flex`}>
           <nav aria-label={t.nav.staff} className="flex flex-col gap-1">
             {items.map(([to, name, Icon]) => (
-              <NavLink key={to} to={to} end={to === '/staff'} className={({ isActive }) => `flex min-h-[46px] items-center gap-3 rounded-[14px] px-3.5 no-underline ${isActive ? 'bg-brand font-semibold text-white shadow-[0_0_24px_var(--glow)] dark:bg-brand-light' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}>
+              <NavLink key={to} to={to} end={to === '/staff'} className={({ isActive: on }) => { const isActive = on || (to === '/staff/incidents' && pathname.startsWith('/staff/maintenance')); return `flex min-h-[46px] items-center gap-3 rounded-[14px] px-3.5 no-underline ${isActive ? 'bg-brand font-semibold text-white shadow-[0_0_24px_var(--glow)] dark:bg-brand-light' : 'text-white/80 hover:bg-white/10 hover:text-white'}`; }}>
                 {({ isActive }) => <><Icon aria-hidden className={`size-5 shrink-0 ${isActive ? 'text-gold' : 'opacity-75'}`} /><span className="grow">{name}</span>{to === '/staff/reports' && !!pulse?.waiting && <span className="rounded-full bg-gold px-2.5 text-sm font-bold text-gold-ink">{pulse.waiting}</span>}</>}
               </NavLink>
             ))}

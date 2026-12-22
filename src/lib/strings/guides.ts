@@ -1,0 +1,56 @@
+// Texts for guides (staff and visitor pages).
+export const guidesId = {
+  nav: 'Panduan',
+  all: 'Semua panduan', allServices: 'Semua layanan', helped: (n: number) => `${n} orang terbantu`, gone: 'Panduan ini tidak ada atau sudah dihapus.',
+  // Visitor pages
+  title: 'Perbaiki sendiri', search: 'Cari panduan. Kebanyakan selesai dalam satu atau dua menit.', example: 'Contoh: kata sandi',
+  found: (n: number) => `${n} panduan ditemukan`, noMatch: 'Tidak ada panduan yang cocok. Coba kata lain.', none: 'Belum ada panduan.', notFound: 'Tidak ketemu?', report: 'Laporkan masalahnya',
+  updated: (d: string) => `diperbarui ${d}`, pictureOf: (n: number) => `Gambar langkah ${n}`, noSteps: 'Panduan ini belum punya langkah.',
+  fixed: 'Apakah masalahnya selesai?', yes: 'Ya, sudah beres', no: 'Belum, laporkan', thanks: 'Terima kasih, senang bisa membantu.', still: 'Masih bermasalah? Laporkan',
+  // Next to the report form
+  mayFix: 'Mungkin ini solusinya', mayFixText: 'Panduan terbuka di tab baru. Laporan yang sedang Anda tulis tetap ada di sini.', mayFixCount: (n: number) => (n ? `${n} panduan yang mungkin membantu` : ''),
+  // Staff
+  add: 'Panduan baru', edit: 'Ubah panduan', noneStaff: 'Belum ada panduan. Buat yang pertama.', pick: 'Pilih panduan di sebelah kiri.', public: 'Publik', draft: 'Draf', untitled: 'Panduan tanpa judul', unsavedMark: 'Belum disimpan',
+  name: 'Judul', nameEn: 'Judul bahasa Inggris', service: 'Layanan', hidden: (s: string) => `${s} (tersembunyi)`, category: 'Sarankan untuk', anyProblem: 'Masalah apa saja', listsFailed: 'Daftar layanan dan jenis masalah gagal dimuat.',
+  showEn: 'Tampilkan isian bahasa Inggris', hideEn: 'Sembunyikan isian bahasa Inggris', enHint: 'Boleh kosong. Yang kosong memakai teks bahasa Indonesia.',
+  steps: 'Langkah-langkah', step: (n: number) => `Langkah ${n}`, stepEn: (n: number) => `Langkah ${n} bahasa Inggris`, addStep: 'Tambah langkah', full: 'Paling banyak 20 langkah.', up: (n: number) => `Naikkan langkah ${n}`, down: (n: number) => `Turunkan langkah ${n}`, removeStep: (n: number) => `Hapus langkah ${n}`,
+  moved: (n: number) => `Sekarang langkah ${n}`, removed: 'Langkah dihapus.', undo: 'Kembalikan',
+  addPicture: 'Tambah gambar', addPictureTo: (n: number) => `Tambah gambar untuk langkah ${n}`, changePicture: 'Ganti gambar', changePictureOf: (n: number) => `Ganti gambar langkah ${n}`, removePicture: (n: number) => `Hapus gambar langkah ${n}`, uploading: 'Mengunggah…', pictureAdded: 'Gambar ditambahkan.',
+  draftFirst: 'Panduan disimpan sebagai draf supaya gambar bisa diunggah.',
+  show: 'Tampilkan ke pengunjung', draftHint: 'Kalau tidak dicentang, panduan ini tetap draf dan hanya terlihat oleh petugas.', hiddenHint: 'Layanan ini tersembunyi, jadi pengunjung juga tidak melihat panduannya.',
+  save: 'Simpan panduan', saving: 'Menyimpan…', see: 'Lihat sebagai pengunjung', unsaved: 'Ada perubahan yang belum disimpan.', discard: 'Buang perubahan', sureDiscard: 'Buang semua yang belum disimpan? Ini tidak bisa dibatalkan.',
+  delete: 'Hapus panduan', sureDelete: 'Hapus panduan ini beserta gambarnya? Ini tidak bisa dibatalkan.', deleted: 'Panduan dihapus',
+  err: {
+    title: 'Isi judulnya.', text: 'Isi langkah ini dalam bahasa Indonesia.', steps: 'Tambahkan paling sedikit satu langkah, atau simpan sebagai draf.', invalid: 'Periksa lagi isian ini.',
+    service: 'Layanan ini sudah tidak ada. Pilih yang lain.', category: 'Jenis masalah ini sudah tidak ada. Pilih yang lain.', picture: 'Gambar ini sudah tidak ada. Tambahkan lagi.', badPicture: 'Pakai gambar PNG atau JPG sampai 5 MB.',
+    tooMany: 'Paling banyak 10 gambar per panduan.',
+    gone: 'Panduan ini sudah dihapus orang lain. Teks Anda masih ada: simpan untuk membuatnya sebagai panduan baru, lalu tambahkan lagi gambarnya.',
+    changed: 'Orang lain mengubah panduan ini saat Anda mengerjakannya. Simpan lagi untuk mengganti versi mereka, atau buang perubahan Anda untuk melihat versi mereka.',
+  },
+};
+export const guidesEn: typeof guidesId = {
+  nav: 'Guides',
+  all: 'All guides', allServices: 'All services', helped: n => `helped ${n}`, gone: 'This guide does not exist or was deleted.',
+  title: 'Fix it yourself', search: 'Search the guides. Most take a minute or two.', example: 'For example: password',
+  found: n => `${n} ${n === 1 ? 'guide' : 'guides'} found`, noMatch: 'No guide matches. Try another word.', none: 'There are no guides yet.', notFound: "Didn't find it?", report: 'Report the problem',
+  updated: d => `updated ${d}`, pictureOf: n => `Picture for step ${n}`, noSteps: 'This guide has no steps yet.',
+  fixed: 'Did this fix it?', yes: 'Yes, it works', no: 'No, report it', thanks: 'Thank you, glad it helped.', still: 'Still broken? Report it',
+  mayFix: 'This may fix it now', mayFixText: 'Guides open in a new tab. The report you are writing stays here.', mayFixCount: n => (n ? `${n} ${n === 1 ? 'guide' : 'guides'} that may help` : ''),
+  add: 'New guide', edit: 'Edit guide', noneStaff: 'No guides yet. Write the first one.', pick: 'Choose a guide on the left.', public: 'Public', draft: 'Draft', untitled: 'Untitled guide', unsavedMark: 'Not saved',
+  name: 'Title', nameEn: 'English title', service: 'Service', hidden: s => `${s} (hidden)`, category: 'Suggest it for', anyProblem: 'Any problem', listsFailed: 'The services and kinds of problem could not be loaded.',
+  showEn: 'Show the English fields', hideEn: 'Hide the English fields', enHint: 'Optional. Anything left empty uses the Indonesian text.',
+  steps: 'Steps', step: n => `Step ${n}`, stepEn: n => `Step ${n} in English`, addStep: 'Add a step', full: 'At most 20 steps.', up: n => `Move step ${n} up`, down: n => `Move step ${n} down`, removeStep: n => `Remove step ${n}`,
+  moved: n => `Now step ${n}`, removed: 'Step removed.', undo: 'Put it back',
+  addPicture: 'Add a picture', addPictureTo: n => `Add a picture to step ${n}`, changePicture: 'Change picture', changePictureOf: n => `Change picture of step ${n}`, removePicture: n => `Remove picture of step ${n}`, uploading: 'Uploading…', pictureAdded: 'Picture added.',
+  draftFirst: 'The guide was saved as a draft so the picture can be uploaded.',
+  show: 'Show to visitors', draftHint: 'If this is off, the guide stays a draft that only staff can see.', hiddenHint: 'This service is hidden, so visitors will not see its guide either.',
+  save: 'Save guide', saving: 'Saving…', see: 'See it as a visitor', unsaved: 'You have unsaved changes.', discard: 'Discard changes', sureDiscard: 'Discard everything that is not saved? This cannot be undone.',
+  delete: 'Delete guide', sureDelete: 'Delete this guide and its pictures? This cannot be undone.', deleted: 'Guide deleted',
+  err: {
+    title: 'Write a title.', text: 'Write this step in Indonesian.', steps: 'Add at least one step, or save it as a draft.', invalid: 'Please check this field.',
+    service: 'This service no longer exists. Choose another one.', category: 'This kind of problem no longer exists. Choose another one.', picture: 'This picture no longer exists. Add it again.', badPicture: 'Use a PNG or JPG picture up to 5 MB.',
+    tooMany: 'At most 10 pictures per guide.',
+    gone: 'Someone else deleted this guide. Your text is still here: save it to make a new guide, then add its pictures again.',
+    changed: 'Someone else changed this guide while you were working on it. Save again to replace their version, or discard your changes to see theirs.',
+  },
+};

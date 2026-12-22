@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { httpError } from '../errors.js';
 import { toId } from '../util/ids.js';
+import { incidentForReport } from '../incidents/service.js';
 
 export const MAX_FILES = 3;
 export const FILE_MAX_BYTES = 5 * 1024 * 1024;
@@ -49,6 +50,7 @@ export async function reportDetail(conn, r, now, { staff = false } = {}) {
     createdAt: iso(r.created_at), fixingAt: iso(r.fixing_at), solvedAt: iso(r.solved_at), canReopen: canReopen(r, now),
     messages: messages.map(m => ({ id: m.id, kind: m.kind, author: m.kind === 'visitor' ? r.name : m.author, body: m.body, at: iso(m.created_at) })),
     files: files.map(f => ({ id: f.id, mime: f.mime, bytes: f.bytes })),
+    incident: r.incident_id ? await incidentForReport(conn, r.incident_id) : null,
   };
 }
 

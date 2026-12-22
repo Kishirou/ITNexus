@@ -80,7 +80,8 @@ function Detail({ id, changed }: { id: number; changed: () => void }) {
       {back}
       <section className={cardClass}>
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3.5">
-          <div className="min-w-0"><h2 className="text-[26px]">{label(r.category)}</h2><p className="mt-1 text-muted">{r.service ?? t.common.notSure}, {t.reports.from(r.name ?? t.common.noName)}, {when(r.createdAt)}, {r.code}</p></div>
+          <div className="min-w-0"><h2 className="text-[26px]">{label(r.category)}</h2><p className="mt-1 text-muted">{r.service ?? t.common.notSure}, {t.reports.from(r.name ?? t.common.noName)}, {when(r.createdAt)}, {r.code}</p>
+            {r.incident && <p className="mt-1"><Link to={`/staff/incidents/${r.incident.id}`} className="inline-block py-2.5 font-semibold text-accent [overflow-wrap:anywhere]">{t.incidents.partOf} {r.incident.title}</Link></p>}</div>
           <div><label htmlFor="status" className="sr-only">{t.reports.status}</label>
             <select id="status" value={r.status} disabled={busy} onChange={e => void act(() => api.setStatus(id, e.target.value as ReportStatus))} className={`${inputClass} w-auto! font-semibold`}>{(['received', 'fixing', 'solved'] as const).map(s => <option key={s} value={s}>{t.report[s]}</option>)}</select></div>
         </div>

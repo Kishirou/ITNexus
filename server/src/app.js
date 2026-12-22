@@ -16,6 +16,9 @@ import { adminServiceRoutes, staffServiceRoutes } from './services/routes.js';
 import { overviewRoute, publicStatusRoute, pulseRoute } from './services/overview.js';
 import { publicReportRoutes } from './reports/public-routes.js';
 import { staffReportRoutes } from './reports/staff-routes.js';
+import { publicIncidentRoutes, staffIncidentRoutes } from './incidents/routes.js';
+import { staffMaintenanceRoutes } from './maintenance/routes.js';
+import { publicGuideRoutes, staffGuideRoutes } from './guides/routes.js';
 
 export function buildApp({ config, pool, now = () => new Date(), fetchFn = fetch, log = console }) {
   const app = express();
@@ -35,6 +38,8 @@ export function buildApp({ config, pool, now = () => new Date(), fetchFn = fetch
   }));
   app.get('/api/public/status', publicStatusRoute());
   app.use('/api/public/reports', requireCsrf, publicReportRoutes());
+  app.use('/api/public/incidents', requireCsrf, publicIncidentRoutes());
+  app.use('/api/public/guides', requireCsrf, publicGuideRoutes());
   app.use('/api/auth', requireCsrf, authRoutes());
 
   app.use('/api/staff', requireCsrf, requireUser);
@@ -42,6 +47,9 @@ export function buildApp({ config, pool, now = () => new Date(), fetchFn = fetch
   app.get('/api/staff/pulse', pulseRoute());
   app.use('/api/staff/reports', staffReportRoutes());
   app.use('/api/staff/services', staffServiceRoutes());
+  app.use('/api/staff/incidents', staffIncidentRoutes());
+  app.use('/api/staff/maintenance', staffMaintenanceRoutes());
+  app.use('/api/staff/guides', staffGuideRoutes());
 
   app.use('/api/admin', requireCsrf, requireUser, requireRole('admin'));
   app.use('/api/admin/settings/logo', logoAdminRoutes());

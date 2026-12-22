@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Conversation } from '../components/Conversation';
+import { IncidentPill, Timeline } from '../components/IncidentParts';
 import { Button, Field, Hint, Wait, btn, cardClass, inputClass } from '../components/ui';
 import { ApiError, api, type Report } from '../lib/api';
 import { useApp, useLive } from '../lib/app';
@@ -89,6 +90,13 @@ function OneReport({ code }: { code: string }) {
       <div className="flex flex-wrap items-start gap-7">
         <section className={`${cardClass} min-w-0 flex-[3_1_min(520px,100%)]`}>
           <Steps r={r} />
+          {r.incident && (
+            <section aria-labelledby="my-incident" className="mt-8 rounded-[18px] border border-line p-5">
+              <p className="text-[15px] text-muted">{t.incidents.partOfReport}</p>
+              <div className="mb-4 mt-1 flex flex-wrap items-center gap-x-4 gap-y-2"><h2 id="my-incident" className="min-w-0 text-xl [overflow-wrap:anywhere]">{r.incident.title}</h2><IncidentPill status={r.incident.status} /></div>
+              <Timeline updates={r.incident.updates} />
+            </section>
+          )}
           <div className="mt-8"><Conversation report={r} you="visitor" fileUrl={id => `/api/public/reports/${r.code}/files/${id}`} /></div>
           {solved && !r.canReopen ? (
             <div className="mt-7 rounded-2xl bg-soft p-5"><p>{t.mine.closed}</p><Link to="/report" className={btn('main', 'mt-4')}>{t.mine.new}</Link></div>

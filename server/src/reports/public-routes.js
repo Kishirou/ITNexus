@@ -82,6 +82,9 @@ export function publicReportRoutes() {
       if (row.status === 'solved') {
         if (!canReopen(row, at)) throw httpError(409, 'closed', 'This report was solved a while ago. Please send a new one.');
         await setStatus(conn, row, 'received', at);
+        // Still broken for this person, so it is no longer part of that incident.
+        await conn.query('UPDATE reports SET incident_id = NULL WHERE id = ?', [row.id]);
+        row.incident_id = null;
       }
       await conn.query("INSERT INTO report_messages (report_id, kind, body, created_at) VALUES (?, 'visitor', ?, ?)", [row.id, b.text, at]);
       await conn.query('UPDATE reports SET waiting = 1, updated_at = ? WHERE id = ?', [at, row.id]);

@@ -35,17 +35,20 @@ export async function readStates(kuma, now, fetchFn = fetch) {
   // A wrong page name also looks like this.
   if (!Object.keys(data.heartbeatList).length) throw new KumaError('empty', 'The Uptime Kuma status page has no monitors');
   const out = new Map();
+  out.failingFrom = new Map(); // monitor id → time of the first of the two failed checks that make a problem
   for (const [id, beats] of Object.entries(data.heartbeatList)) {
     const s = stateFromBeats(beats, now);
     if (s) out.set(Number(id), s);
+    if (s === 'problem') out.failingFrom.set(Number(id), beats.map(beatTime).sort((a, b) => a - b).at(-2));
   }
   return out;
 }
 
+const beatTime = b => Date.parse(`${String(b.time).replace(' ', 'T').replace(/Z$/, '')}Z`);
 // Kuma's codes: 0 down, 1 up, 2 pending (failed, trying again), 3 maintenance. Newest last.
 export function stateFromBeats(beats, now) {
   if (!Array.isArray(beats) || !beats.length) return null;
-  const time = b => Date.parse(`${String(b.time).replace(' ', 'T').replace(/Z$/, '')}Z`);
+  const time = beatTime;
   const sorted = [...beats].sort((a, b) => time(a) - time(b));
   const last = sorted.at(-1), prev = sorted.at(-2);
   // A paused monitor keeps its old checks for ever; do not show them as today's state.

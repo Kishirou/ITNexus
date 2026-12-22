@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { httpError, parse, wrap } from '../errors.js';
+import { tx } from '../db.js';
 import { audit } from '../admin/audit.js';
 import { getSettings } from '../settings/service.js';
 import { KumaError, listMonitors } from './kuma.js';
-import { getService, listServices, refreshState } from './service.js';
+import { effectiveState, getService, listServices, loadServices, refreshState } from './service.js';
 
 const opts = req => ({ now: req.app.locals.now(), tz: req.app.locals.config.appTz });
 const list = async (req, res) => res.json({ items: await listServices(req.app.locals.pool, opts(req)), kuma: await kumaStatus(req) });
@@ -12,10 +13,18 @@ async function kumaStatus(req) {
   const { kuma } = await getSettings(req.app.locals.pool);
   return { configured: Boolean(kuma.url && kuma.slug), ...req.app.locals.poller.status };
 }
-/** Applies a change at once instead of at the next check. */
-async function settle(req, id) {
+/** Applies a change to these services at once instead of at the next check. */
+export async function settle(req, ...ids) {
   const { pool, now, poller } = req.app.locals;
-  await refreshState(pool, await getService(pool, id), now());
+  const at = now();
+  for (const s of await loadServices(pool, at, ids)) {
+    // Maintenance was just taken away: what failed until now was part of it.
+    if (s.state === 'maintenance' && effectiveState(s, at) !== 'maintenance') {
+      await pool.query('UPDATE services SET trust_from = ? WHERE id = ?', [at, s.id]);
+      s.trust_from = at;
+    }
+    await refreshState(pool, s, at);
+  }
   void poller.tick().catch(() => {});
 }
 export const kumaHttpError = e => (e instanceof KumaError ? httpError(502, 'kuma', e.message, { reason: e.reason }) : e);
@@ -27,7 +36,7 @@ export function staffServiceRoutes() {
   r.put('/:id/state', wrap(async (req, res) => {
     const { pool, now } = req.app.locals;
     const { state } = parse(z.object({ state: z.enum(['working', 'problem', 'maintenance']).nullable() }), req.body);
-    const s = await getService(pool, req.params.id);
+    const s = await getService(pool, req.params.id, now());
     if (!state && !s.monitor_id) throw httpError(400, 'no_monitor', 'This service is not connected to Uptime Kuma, so its status is always set by hand.');
     await pool.query('UPDATE services SET manual_state = ? WHERE id = ?', [state, s.id]);
     await audit(pool, req.user.id, 'service_state', `service:${s.id}`, { state: s.manual_state }, { state }, now());
@@ -76,16 +85,20 @@ export function adminServiceRoutes() {
 
   r.patch('/:id', wrap(async (req, res) => {
     const { pool, now } = req.app.locals;
-    const s = await getService(pool, req.params.id);
+    const s = await getService(pool, req.params.id, now());
     const b = parse(z.object(fields).partial(), req.body);
     const set = {};
     if (b.name !== undefined) set.name = b.name;
     if (b.description !== undefined) set.description = b.description || null;
     if (b.isPublic !== undefined) set.is_public = b.isPublic ? 1 : 0;
     if (b.monitorId !== undefined && b.monitorId !== s.monitor_id) {
-      // Another monitor: forget what the old one said. No monitor: the state shown stays, now set by hand.
+      // Another monitor: forget what the old one said. No monitor: the state shown stays, now set by hand. During planned maintenance that is
+      // "working", which shows as maintenance until the end.
       Object.assign(set, { monitor_id: b.monitorId, auto_state: null, auto_checked_at: null });
-      if (b.monitorId) { if (!s.monitor_id) set.manual_state = null; } else if (!s.manual_state) set.manual_state = s.auto_state || 'working';
+      if (b.monitorId) { if (!s.monitor_id) set.manual_state = null; } else if (!s.manual_state) {
+        const shown = s.in_maintenance ? 'working' : effectiveState(s, now());
+        set.manual_state = shown === 'unknown' ? 'working' : shown;
+      }
     }
     if (Object.keys(set).length) await pool.query('UPDATE services SET ? WHERE id = ?', [set, s.id]);
     await audit(pool, req.user.id, 'service_edit', `service:${s.id}`, { name: s.name, monitorId: s.monitor_id, isPublic: Boolean(s.is_public) }, b, now());
@@ -95,8 +108,13 @@ export function adminServiceRoutes() {
 
   r.delete('/:id', wrap(async (req, res) => {
     const { pool, now } = req.app.locals;
-    const s = await getService(pool, req.params.id);
-    await pool.query('DELETE FROM services WHERE id = ?', [s.id]);
+    const s = await getService(pool, req.params.id, now());
+    await tx(pool, async conn => {
+      await conn.query('SELECT id FROM services WHERE id = ? FOR UPDATE', [s.id]); // no guide can be connected to it meanwhile
+      // Without their service these guides would be about all services, so staff must look at them first.
+      await conn.query('UPDATE guides SET is_public = 0 WHERE service_id = ?', [s.id]);
+      await conn.query('DELETE FROM services WHERE id = ?', [s.id]);
+    });
     await audit(pool, req.user.id, 'service_delete', `service:${s.id}`, { name: s.name }, null, now());
     await list(req, res);
   }));

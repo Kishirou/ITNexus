@@ -3,6 +3,9 @@ import { getSettings } from '../settings/service.js';
 import { dayRange } from '../util/time.js';
 import { listReports } from '../reports/staff-routes.js';
 import { listServices } from './service.js';
+import { openIncidentByService, publicIncidents } from '../incidents/service.js';
+import { publicMaintenance } from '../maintenance/service.js';
+import { publicGuides } from '../guides/service.js';
 
 const pick = ({ id, name, state, since }) => ({ id, name, state, since });
 
@@ -21,7 +24,8 @@ export const overviewRoute = () => wrap(async (req, res) => {
     ...fresh.map(r => ({ kind: 'report', at: r.created_at, text: r.title, reportId: r.id })),
     ...solved.map(r => ({ kind: 'solved', at: r.solved_at, text: r.title, reportId: r.id })),
   ].sort((a, b) => b.at - a.at).slice(0, 12).map(x => ({ ...x, at: x.at.toISOString() }));
-  res.json({ services: services.map(s => ({ ...pick(s), openReports: s.openReports })), reports: open.items, openReports: open.total, today });
+  const incidents = await openIncidentByService(pool);
+  res.json({ services: services.map(s => ({ ...pick(s), openReports: s.openReports, incidentId: incidents.get(s.id) ?? null })), reports: open.items, openReports: open.total, today });
 });
 
 /** GET /api/staff/pulse: the little numbers in the sidebar, asked every minute. */
@@ -36,5 +40,6 @@ export const pulseRoute = () => wrap(async (req, res) => {
 export const publicStatusRoute = () => wrap(async (req, res) => {
   const { pool, now, config, poller } = req.app.locals;
   const [services, s] = [await listServices(pool, { now: now(), tz: config.appTz, onlyPublic: true }), await getSettings(pool)];
-  res.set('Cache-Control', 'no-store').json({ services, categories: s.categories, checkedAt: poller.status.lastOkAt });
+  res.set('Cache-Control', 'no-store').json({ services, categories: s.categories, checkedAt: poller.status.lastOkAt,
+    incidents: await publicIncidents(pool), maintenance: await publicMaintenance(pool, now()), guides: await publicGuides(pool, { limit: 3 }) });
 });

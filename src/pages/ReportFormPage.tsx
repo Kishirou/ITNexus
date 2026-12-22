@@ -1,6 +1,7 @@
 import { ImagePlus, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { GuideTips } from '../components/GuideTips';
 import { Chip, Field, Hint, Wait, btn, cardClass, inputClass } from '../components/ui';
 import { ApiError, api } from '../lib/api';
 import { useApp, useLive } from '../lib/app';
@@ -9,11 +10,21 @@ import { preparePicture } from '../lib/pictures';
 
 interface Shot { blob: Blob; url: string }
 
+/** Is there room for the column next to the form? Without it, the guides go inside the form, before the writing starts. */
+const room = matchMedia('(min-width: 900px)');
+function useWide() {
+  const [wide, setWide] = useState(room.matches);
+  useEffect(() => { const f = () => setWide(room.matches); room.addEventListener('change', f); return () => room.removeEventListener('change', f); }, []);
+  return wide;
+}
+
 export function ReportFormPage() {
   const { t, label, errorText } = useApp();
   const nav = useNavigate();
   const from = (useLocation().state ?? {}) as { serviceId?: number; text?: string };
   const { data, error: loadError, reload } = useLive(api.status, []);
+  const guides = useLive(api.guides, []).data; // only a help: without them the form works the same
+  const wide = useWide();
   const [service, setService] = useState<number | null | undefined>(from.serviceId);
   const [category, setCategory] = useState('');
   const [text, setText] = useState(from.text ?? '');
@@ -61,6 +72,7 @@ export function ReportFormPage() {
     }
   }
 
+  const tips = <GuideTips guides={guides ?? []} service={service} category={category} />;
   return (
     <div>
       <h1 className="mb-6 text-3xl sm:mb-8 sm:text-[42px]">{t.form.title}</h1>
@@ -80,6 +92,7 @@ export function ReportFormPage() {
               <div className="flex flex-wrap gap-2.5">{data.categories.map(c => <Chip key={c.id} on={category === c.id} onClick={() => setCategory(c.id)}>{label(c)}</Chip>)}</div>
               <Hint error={tried && missing.category ? t.form.needKind : null} />
             </div>
+            {!wide && tips}
             <Field label={t.form.text} hint={t.form.private} error={tried && missing.text ? t.form.needText : null}>
               {p => <textarea {...p} rows={4} maxLength={4000} value={text} onChange={e => setText(e.target.value)} className={`${inputClass} py-3.5`} />}
             </Field>
@@ -112,7 +125,10 @@ export function ReportFormPage() {
             </div>
           </>}
         </form>
-        <section className="min-w-0 flex-[2_1_min(280px,100%)] px-2 sm:px-7"><h2 className="text-xl">{t.form.after}</h2><p className="mt-2 max-w-prose">{t.form.afterText}</p></section>
+        <div className="flex min-w-0 flex-[2_1_min(280px,100%)] flex-col gap-7">
+          {wide && tips}
+          <section className="px-2 sm:px-7"><h2 className="text-xl">{t.form.after}</h2><p className="mt-2 max-w-prose">{t.form.afterText}</p></section>
+        </div>
       </div>
     </div>
   );
