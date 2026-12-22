@@ -1,0 +1,24 @@
+// Starts ITNexus for the browser tests with an empty database (E2E_DB, default itnexus_e2e) and an admin: admin / admin12345.
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+const dir = path.resolve('server');
+const req = createRequire(path.join(dir, 'package.json'));
+req('dotenv').config({ path: path.join(dir, '.env'), quiet: true });
+Object.assign(process.env, { PORT: '8099', PUBLIC_URL: 'http://localhost:8099', DB_NAME: process.env.E2E_DB || 'itnexus_e2e', TELEGRAM_BOT_TOKEN: 'x', TELEGRAM_CHAT_ID: '1', TELEGRAM_API_URL: 'http://localhost:8091' });
+const { loadConfig } = await import(path.join(dir, 'src/config.js'));
+const { createPool } = await import(path.join(dir, 'src/db.js'));
+const { migrate } = await import(path.join(dir, 'scripts/migrate.js'));
+const { hashPassword } = await import(path.join(dir, 'src/auth/password.js'));
+const pool = createPool(loadConfig().db);
+const [tables] = await pool.query('SELECT table_name AS t FROM information_schema.tables WHERE table_schema = DATABASE()');
+const c = await pool.getConnection();
+await c.query('SET FOREIGN_KEY_CHECKS = 0');
+for (const { t } of tables) await c.query(`DROP TABLE \`${t}\``);
+await c.query('SET FOREIGN_KEY_CHECKS = 1'); c.release();
+await migrate(pool);
+await pool.query("INSERT INTO users (name, username, password_hash, role) VALUES ('Fatih', 'admin', ?, 'admin'), ('Oki', 'oki', ?, 'staff')", [await hashPassword('admin12345'), await hashPassword('staff12345')]);
+await pool.end();
+const child = spawn('node', ['src/index.js'], { cwd: dir, env: process.env, stdio: 'inherit' });
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => child.kill(s));
+child.on('exit', code => process.exit(code ?? 0));

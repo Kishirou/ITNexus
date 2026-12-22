@@ -1,0 +1,7 @@
+[Unit]
+Description=ITNexus database backup
+After=mysql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/itnexus-backup

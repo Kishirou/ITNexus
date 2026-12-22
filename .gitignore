@@ -1,0 +1,13 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+e2e/.auth/
+test-results/
+playwright-report/
+server/public/
+.superpowers/

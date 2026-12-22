@@ -1,0 +1,23 @@
+[Unit]
+Description=ITNexus support site
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=itnexus
+Group=itnexus
+WorkingDirectory=/opt/itnexus/server
+EnvironmentFile=/etc/itnexus.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/env node src/index.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/itnexus/data /opt/itnexus/backups
+
+[Install]
+WantedBy=multi-user.target

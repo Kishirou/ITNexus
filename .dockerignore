@@ -1,0 +1,12 @@
+.git
+.superpowers
+**/node_modules
+**/.env
+**/.env.*
+server/public
+server/tests
+e2e
+docs
+deploy
+test-results
+playwright-report

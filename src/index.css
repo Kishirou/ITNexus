@@ -1,0 +1,94 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree/index.css';
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Everything purple comes from --brand (Settings → main colour). Green, orange and blue belong to the statuses and never change. */
+:root {
+  --brand: #5b3aa6;
+  --brand-deep: color-mix(in srgb, var(--brand) 78%, black);
+  --brand-light: color-mix(in srgb, var(--brand) 82%, white);
+  --page: color-mix(in srgb, var(--brand) 7%, white);
+  --card: #fff;
+  --field: #fff;
+  --soft: color-mix(in srgb, var(--brand) 12%, white);
+  --line: color-mix(in srgb, var(--brand) 14%, white);
+  --edge: color-mix(in srgb, var(--brand) 38%, #d3d0da);
+  --ink: color-mix(in srgb, var(--brand) 20%, #1b1626);
+  --muted: color-mix(in srgb, var(--brand) 18%, #605a6c);
+  --accent: var(--brand);
+  --side: color-mix(in srgb, var(--brand) 26%, #110c1e);
+  --side-line: transparent;
+  --ok: #dcf1ea; --ok-ink: #0f5a45; --ok-bar: #9ad3c0;
+  --bad: #ffe0bf; --bad-ink: #7a3500; --bad-bar: #e0761a;
+  --maint: #dbe8fb; --maint-ink: #1d4a86; --maint-bar: #8db4ec;
+  --off: #e9e7ed; --off-ink: #55505f; --off-bar: #dcd9e2;
+  --alert: #ffe9d2; --alert-ink: #6d3a0c;
+  --note: #fff0c2; --note-ink: #40320a;
+  --glow: color-mix(in srgb, var(--brand-light) 55%, transparent);
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --page: color-mix(in srgb, var(--brand) 11%, #0f0b19);
+  --card: color-mix(in srgb, var(--brand) 20%, #150f22);
+  --field: color-mix(in srgb, var(--brand) 10%, #120d1d);
+  --soft: color-mix(in srgb, var(--brand) 38%, #1c1530);
+  --line: color-mix(in srgb, var(--brand) 30%, #2a2438);
+  --edge: color-mix(in srgb, var(--brand) 40%, #6d6680);
+  --ink: #efebf8;
+  --muted: color-mix(in srgb, var(--brand) 10%, #b9b2c9);
+  --accent: color-mix(in srgb, var(--brand) 32%, white);
+  --side: color-mix(in srgb, var(--brand) 52%, #130d24);
+  --side-line: color-mix(in srgb, var(--brand-light) 60%, transparent);
+  --ok: #153f33; --ok-ink: #a5ead0; --ok-bar: #4fa98c;
+  --bad: #5a340c; --bad-ink: #ffcf99; --bad-bar: #ff9b3d;
+  --maint: #1d3b66; --maint-ink: #bcd6ff; --maint-bar: #5d8fd6;
+  --off: #35313f; --off-ink: #cbc6d6; --off-bar: #3a3547;
+  --alert: #46290f; --alert-ink: #f5c894;
+  --note: #463a12; --note-ink: #ffe9a8;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-brand: var(--brand); --color-brand-deep: var(--brand-deep); --color-brand-light: var(--brand-light);
+  --color-page: var(--page); --color-card: var(--card); --color-field: var(--field); --color-soft: var(--soft);
+  --color-line: var(--line); --color-edge: var(--edge); --color-ink: var(--ink); --color-muted: var(--muted); --color-accent: var(--accent);
+  --color-ok: var(--ok); --color-ok-ink: var(--ok-ink); --color-ok-bar: var(--ok-bar);
+  --color-bad: var(--bad); --color-bad-ink: var(--bad-ink); --color-bad-bar: var(--bad-bar);
+  --color-maint: var(--maint); --color-maint-ink: var(--maint-ink); --color-maint-bar: var(--maint-bar);
+  --color-off: var(--off); --color-off-ink: var(--off-ink); --color-off-bar: var(--off-bar);
+  --color-alert: var(--alert); --color-alert-ink: var(--alert-ink); --color-note: var(--note); --color-note-ink: var(--note-ink);
+  --color-gold: #ffd35c; --color-gold-ink: #33260a;
+}
+
+@layer base {
+  body { @apply bg-page text-ink font-sans text-[17px] leading-normal antialiased; }
+  button, [type='button'], select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  h1, h2, h3 { font-weight: 700; line-height: 1.2; text-wrap: balance; }
+  ::placeholder { color: var(--muted); opacity: 1; }
+}
+
+@layer components {
+  .hero { @apply bg-brand text-white; box-shadow: 0 18px 60px -8px var(--glow), 0 0 28px color-mix(in srgb, var(--brand-light) 28%, transparent); }
+  [data-theme='dark'] .hero { box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-light) 45%, transparent), 0 0 70px color-mix(in srgb, var(--brand-light) 45%, transparent); }
+  .hero :focus-visible, .side :focus-visible { outline-color: #ffd35c; }
+  .glow-gold { box-shadow: 0 0 26px rgb(255 211 92 / 0.5); }
+  .glow-brand { box-shadow: 0 6px 24px color-mix(in srgb, var(--brand-light) 42%, transparent); }
+  .side {
+    color: #fff;
+    background: radial-gradient(420px 300px at 0 0, color-mix(in srgb, var(--brand-light) 42%, transparent), transparent), radial-gradient(360px 320px at 100% 100%, color-mix(in srgb, var(--brand-light) 34%, transparent), transparent), var(--side);
+    box-shadow: inset -1px 0 0 var(--side-line);
+  }
+  [data-theme='dark'] .side { box-shadow: inset -1px 0 0 var(--side-line), 10px 0 44px color-mix(in srgb, var(--brand-light) 26%, transparent); }
+  dialog::backdrop { background: rgb(15 10 26 / 0.55); }
+}
+
+/* The heartbeat in the sidebar: calm when all is well, quick and orange when a service is down. */
+.pulse-run { stroke-dasharray: 26 74; animation: pulse-run var(--beat, 4s) linear infinite; }
+@keyframes pulse-run { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pulse-run { animation: none; stroke-dasharray: none; }
+  *, ::before, ::after { transition: none !important; }
+}
